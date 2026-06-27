@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>PACE SQG - Simulador Administradora + Seguradora</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+:root{
+  --bg:#edf2f7; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --blue:#2563eb; --blue2:#1e3a8a; --gold:#d6a84f; --green:#16a34a; --red:#dc2626; --orange:#f97316;
+  --shadow:0 10px 30px rgba(15,23,42,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;overflow-x:hidden}
+.header{background:linear-gradient(135deg,#020617,#0f172a,#1d4ed8);color:white;padding:34px clamp(16px,4vw,42px);border-bottom:6px solid var(--gold)}
+.header h1{margin:10px 0 8px;font-size:clamp(26px,4vw,42px);line-height:1.08}
+.header p{color:#dbeafe;max-width:1180px;line-height:1.45}
+.badge{display:inline-block;background:rgba(214,168,79,.18);border:1px solid rgba(214,168,79,.65);color:#fde68a;padding:7px 12px;border-radius:999px;font-weight:800;font-size:12px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.nav a{color:white;text-decoration:none;background:rgba(255,255,255,.10);padding:9px 12px;border-radius:999px;font-weight:700;font-size:13px}
+.main{width:min(1600px,100%);margin:0 auto;padding:clamp(12px,2.5vw,24px)}
+.section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.5vw,26px);margin:22px 0;box-shadow:var(--shadow)}
+.section.saas{background:radial-gradient(circle at top right, rgba(37,99,235,.10), transparent 30%),linear-gradient(180deg,#fff,#f8fafc)}
+h2{margin:0 0 16px;border-bottom:2px solid var(--line);padding-bottom:10px;font-size:clamp(20px,2.8vw,28px)}
+.note{background:#eff6ff;border-left:5px solid var(--blue);padding:14px;border-radius:12px;margin:12px 0;line-height:1.5}
+.warn{background:#fff7ed;border-left:5px solid var(--orange);padding:14px;border-radius:12px;margin:12px 0;line-height:1.5}
+.formula{background:#020617;color:#e5e7eb;border-radius:14px;padding:18px;font-family:Consolas,monospace;overflow-x:auto;line-height:1.8;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.kpi{min-width:0;background:#f8fafc;border:1px solid var(--line);border-left:7px solid var(--blue);border-radius:16px;padding:15px;overflow:hidden}
+.kpi span{display:block;font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;line-height:1.25}
+.kpi strong{display:block;margin-top:8px;font-size:clamp(16px,1.7vw,21px);overflow-wrap:anywhere}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.chart{min-width:0;height:420px;border:1px solid var(--line);border-radius:16px;padding:8px;overflow:hidden;background:white}
+.selectrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select,button,input[type=number]{max-width:100%;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-weight:800;background:white}
+button{background:var(--blue);color:white;border:0;cursor:pointer}
+button.gray{background:#334155}.green{background:var(--green)}
+.segment-card{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px}
+.segment-card div{min-width:0;overflow-wrap:anywhere}
+.lock{background:#e2e8f0;border-radius:8px;padding:5px 8px;font-weight:900;display:inline-block}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.control{min-width:0;background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:14px}
+.control label{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#334155;font-weight:900;text-transform:uppercase;line-height:1.25}
+.control label span{min-width:0;overflow-wrap:anywhere}.control label b{white-space:nowrap}
+.control .row{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;margin:10px 0 4px}
+.control input[type=range]{width:100%;cursor:pointer;accent-color:var(--blue)}
+.control input[type=number]{width:110px}
+.control small{display:block;color:#64748b;line-height:1.35;font-size:11.5px;overflow-wrap:anywhere}
+.wrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:14px;width:100%;background:white}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;text-align:center;min-width:1280px}
+.tbl th{background:#0f172a;color:white;padding:9px;position:sticky;top:0;z-index:2;white-space:nowrap}
+.tbl td{padding:8px;border-bottom:1px solid #e5e7eb;white-space:nowrap}
+.tbl tr:nth-child(even){background:#f8fafc}
+#resumoBody td:first-child{font-weight:900;color:var(--blue2);text-align:left}
+.saas-subtitle{color:var(--muted);margin:-6px 0 16px;line-height:1.45}
+.pos{color:var(--green);font-weight:900}.neg{color:var(--red);font-weight:900}
+.topgap{margin-top:18px}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.segment-card{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.kpis,.grid2,.controls,.segment-card{grid-template-columns:1fr}.chart{height:360px}.nav a{font-size:12px;padding:8px 10px}}
+@media(max-width:520px){.main{padding:10px}.section{border-radius:14px}.chart{height:330px}.kpi strong{font-size:18px}select,button{width:100%}.control .row{grid-template-columns:1fr}.control input[type=number]{width:100%}}
+</style>
+</head>
+<body>
+<header class="header">
+  <span class="badge">PACE SQG • Administradora + Seguradora</span>
+  <h1>Simulador financeiro de consórcio com SQG</h1>
+  <p>Modelo mensal com parcela completa, taxa de administração, fundo de reserva, cancelamento, inadimplência contemplada/não contemplada, gatilho SQG, POS, recuperação do bem, DO, DA e CAC.</p>
+  <p>Gerado em 26/06/2026 23:25:07</p>
+  <nav class="nav">
+    <a href="#visao">Visão geral</a>
+    <a href="#premissas">Premissas</a>
+    <a href="#resumo">Resumo</a>
+    <a href="#adm">Administradora</a>
+    <a href="#sqg">Seguradora/SQG</a>
+    <a href="#carteira">Carteira</a>
+    <a href="#memoria">Memória</a>
+  </nav>
+</header>
+
+<main class="main">
+<section class="section" id="visao">
+  <h2>KPIs — <span id="viewTitle">Geral</span></h2>
+  <div class="kpis">
+    <div class="kpi"><span>Resultado administradora</span><strong id="kpiAdm">-</strong></div>
+    <div class="kpi"><span>Resultado seguradora</span><strong id="kpiSeg">-</strong></div>
+    <div class="kpi"><span>Resultado consolidado</span><strong id="kpiConsol">-</strong></div>
+    <div class="kpi"><span>Prêmio SQG</span><strong id="kpiPremio">-</strong></div>
+    <div class="kpi"><span>Sinistro líquido</span><strong id="kpiSinistro">-</strong></div>
+    <div class="kpi"><span>POS administradora</span><strong id="kpiPos">-</strong></div>
+  </div>
+  <div class="grid2 topgap">
+    <div class="chart" id="chartResultado"></div>
+    <div class="chart" id="chartSeguradora"></div>
+  </div>
+  <div class="grid2 topgap">
+    <div class="chart" id="chartSegmentos"></div>
+    <div class="chart" id="chartCarteira"></div>
+  </div>
+</section>
+
+<section class="section" id="premissas">
+  <h2>Premissas editáveis</h2>
+  <div class="note"><strong>Lógica:</strong> a administradora recebe taxa de administração, usa fundo de reserva para pagar o SQG, desconta DO, DA e CAC, e retém a POS quando há sinistro. A seguradora recebe prêmio SQG, paga sinistro líquido, recupera/vende o bem e reduz seu prejuízo.</div>
+  <div class="selectrow">
+    <label><strong>Segmento em edição:</strong></label><select id="segmentSelect"></select>
+    <label><strong>Visão:</strong></label><select id="viewMode"><option value="geral">Geral</option><option value="segmento">Segmento em edição</option></select>
+    <label><strong>Horizonte:</strong></label><select id="horizon"><option value="12">12 meses</option><option value="24">24 meses</option><option value="36">36 meses</option><option value="60">60 meses</option></select>
+    <button class="gray" onclick="resetar()">Resetar</button>
+    <button class="green" onclick="exportCSV()">Exportar CSV</button>
+  </div>
+  <div class="segment-card">
+    <div><strong>Segmento:</strong> <span id="segNome"></span></div>
+    <div><strong>Parcela mensal:</strong> <span class="lock" id="segParcela"></span></div>
+    <div><strong>Prazo:</strong> <span id="segPrazoResumo"></span></div>
+    <div><strong>Filtro:</strong> <span class="lock" id="segFiltro"></span></div>
+  </div>
+  <div class="controls" id="controls"></div>
+</section>
+
+<section class="section saas" id="resumo">
+  <h2>Resumo por segmento</h2>
+  <div class="saas-subtitle">Visão compilada da administradora, seguradora/SQG e consolidado.</div>
+  <div class="wrap">
+    <table class="tbl">
+      <thead><tr>
+        <th>Segmento</th><th>Receita adm.</th><th>DO</th><th>DA</th><th>CAC</th><th>Receita futura cancelada</th><th>POS</th><th>Resultado adm.</th><th>Prêmio SQG</th><th>Sinistro bruto</th><th>Recuperação bem</th><th>Indenização líquida</th><th>Resultado seg.</th><th>Consolidado</th>
+      </tr></thead>
+      <tbody id="resumoBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section" id="adm">
+  <h2>DRE Administradora — <span id="admTitle">Geral</span></h2>
+  <div class="wrap">
+    <table class="tbl">
+      <thead><tr>
+        <th>Mês</th><th>Receita adm.</th><th>DO</th><th>DA</th><th>CAC</th><th>Receita futura cancelada</th><th>POS</th><th>Resultado adm.</th>
+      </tr></thead>
+      <tbody id="admBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section" id="sqg">
+  <h2>DRE Seguradora / SQG — <span id="sqgTitle">Geral</span></h2>
+  <div class="wrap">
+    <table class="tbl">
+      <thead><tr>
+        <th>Mês</th><th>Fundo reserva</th><th>Prêmio SQG</th><th>Sinistro bruto</th><th>Recuperação/venda bem</th><th>Base líquida sinistro</th><th>POS</th><th>Indenização líquida</th><th>Resultado seguradora</th>
+      </tr></thead>
+      <tbody id="sqgBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section" id="carteira">
+  <h2>Carteira mensal — <span id="carteiraTitle">Geral</span></h2>
+  <div class="wrap">
+    <table class="tbl">
+      <thead><tr>
+        <th>Mês</th><th>Novas cotas</th><th>Carteira inicial</th><th>Carteira bruta</th><th>Canceladas</th><th>Contempladas novas</th><th>Contempladas acumuladas</th><th>Inad. contempladas</th><th>Inad. não contempladas</th><th>Sinistros acionados</th><th>Carteira final</th>
+      </tr></thead>
+      <tbody id="carteiraBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section" id="memoria">
+  <h2>Memória de cálculo</h2>
+  <div class="formula">
+    Parcela mensal = (Valor crédito + Valor crédito × Taxa adm. + Valor crédito × Fundo reserva) ÷ Prazo<br>
+    Receita adm. mensal = Cotas pagantes × (Valor crédito × Taxa adm. ÷ Prazo)<br>
+    Fundo reserva mensal = Cotas pagantes × (Valor crédito × Fundo reserva ÷ Prazo)<br>
+    Prêmio SQG = Fundo reserva mensal × % fundo usado no SQG<br>
+    Canceladas = Carteira bruta × % cancelamento<br>
+    Contempladas novas = Base após cancelamento × % contemplação<br>
+    Inad. contempladas = Contempladas acumuladas × % inadimplência contemplados<br>
+    Inad. não contempladas = Não contempladas × % inadimplência não contemplados<br>
+    Sinistros acionados = Inad. contempladas de meses anteriores conforme gatilho SQG<br>
+    Saldo devedor sinistro = Parcela mensal × meses remanescentes<br>
+    Recuperação/venda do bem = Sinistro bruto × % recuperação do bem<br>
+    Base líquida sinistro = Sinistro bruto − recuperação/venda do bem<br>
+    POS = Base líquida sinistro × % POS<br>
+    Indenização líquida SQG = Base líquida sinistro × cobertura SQG − POS<br>
+    Resultado administradora = Receita adm. − DO − DA − CAC − receita futura cancelada − POS<br>
+    Resultado seguradora = Prêmio SQG − indenização líquida SQG
+  </div>
+</section>
+</main>
+
+<script>
+const CONFIG = {"meta": {"nome": "PACE SQG — Simulador Administradora + Seguradora", "gerado_em": "26/06/2026 23:25:07"}, "segmentos": [{"segmento": "Veículos leves", "valor_credito": 71200, "cotas_mes": 470, "crescimento": 0.01, "taxa_admin": 0.15, "fundo_reserva": 0.03, "prazo": 90, "cancel": 0.035, "contemp": 0.012, "inad_contemplado": 0.025, "inad_nao_contemplado": 0.125, "gatilho_sqg": 3, "pos": 0.15, "recuperacao_bem": 0.7, "cobertura_sqg": 1.0, "perc_fundo_para_sqg": 1.0, "do_cota": 18, "da_cota": 12, "cac_cota": 650}, {"segmento": "Motocicletas", "valor_credito": 19300, "cotas_mes": 312, "crescimento": 0.012, "taxa_admin": 0.213, "fundo_reserva": 0.03, "prazo": 65, "cancel": 0.04, "contemp": 0.015, "inad_contemplado": 0.025, "inad_nao_contemplado": 0.125, "gatilho_sqg": 3, "pos": 0.15, "recuperacao_bem": 0.65, "cobertura_sqg": 1.0, "perc_fundo_para_sqg": 1.0, "do_cota": 14, "da_cota": 10, "cac_cota": 500}, {"segmento": "Imóveis", "valor_credito": 222300, "cotas_mes": 60, "crescimento": 0.008, "taxa_admin": 0.208, "fundo_reserva": 0.03, "prazo": 217, "cancel": 0.03, "contemp": 0.007, "inad_contemplado": 0.025, "inad_nao_contemplado": 0.125, "gatilho_sqg": 3, "pos": 0.15, "recuperacao_bem": 0.75, "cobertura_sqg": 1.0, "perc_fundo_para_sqg": 1.0, "do_cota": 28, "da_cota": 18, "cac_cota": 900}, {"segmento": "Veículos pesados", "valor_credito": 247700, "cotas_mes": 50, "crescimento": 0.009, "taxa_admin": 0.1835, "fundo_reserva": 0.03, "prazo": 104, "cancel": 0.032, "contemp": 0.01, "inad_contemplado": 0.025, "inad_nao_contemplado": 0.125, "gatilho_sqg": 3, "pos": 0.15, "recuperacao_bem": 0.72, "cobertura_sqg": 1.0, "perc_fundo_para_sqg": 1.0, "do_cota": 35, "da_cota": 22, "cac_cota": 1200}, {"segmento": "Eletro/outros bens móveis", "valor_credito": 8000, "cotas_mes": 102, "crescimento": 0.013, "taxa_admin": 0.1835, "fundo_reserva": 0.03, "prazo": 58, "cancel": 0.045, "contemp": 0.018, "inad_contemplado": 0.025, "inad_nao_contemplado": 0.125, "gatilho_sqg": 3, "pos": 0.15, "recuperacao_bem": 0.55, "cobertura_sqg": 1.0, "perc_fundo_para_sqg": 1.0, "do_cota": 12, "da_cota": 8, "cac_cota": 450}, {"segmento": "Serviços", "valor_credito": 15600, "cotas_mes": 75, "crescimento": 0.014, "taxa_admin": 0.1835, "fundo_reserva": 0.03, "prazo": 39, "cancel": 0.04, "contemp": 0.02, "inad_contemplado": 0.025, "inad_nao_contemplado": 0.125, "gatilho_sqg": 3, "pos": 0.15, "recuperacao_bem": 0.5, "cobertura_sqg": 1.0, "perc_fundo_para_sqg": 1.0, "do_cota": 10, "da_cota": 7, "cac_cota": 400}], "indicadores": [{"key": "valor_credito", "label": "Valor médio do crédito", "tipo": "money", "min": 1000, "max": 5000000, "step": 1000, "ref": "PACE Release / ticket médio", "desc": "Valor médio da carta de crédito."}, {"key": "cotas_mes", "label": "Novas cotas/mês", "tipo": "num", "min": 0, "max": 100000, "step": 10, "ref": "Premissa comercial", "desc": "Novas cotas vendidas no mês 1."}, {"key": "crescimento", "label": "Crescimento mensal", "tipo": "pct", "min": -0.5, "max": 1.0, "step": 0.005, "ref": "Premissa comercial", "desc": "Crescimento mensal das novas vendas."}, {"key": "taxa_admin", "label": "Taxa de administração total", "tipo": "pct", "min": 0, "max": 1.0, "step": 0.005, "ref": "Produto / PACE Release", "desc": "Taxa total de administração sobre o crédito."}, {"key": "fundo_reserva", "label": "Fundo de reserva", "tipo": "pct", "min": 0, "max": 1.0, "step": 0.005, "ref": "Regulamento / SQG", "desc": "Fundo utilizado para custear o SQG."}, {"key": "prazo", "label": "Prazo — meses", "tipo": "num", "min": 1, "max": 360, "step": 1, "ref": "Produto / PACE Release", "desc": "Prazo médio da cota."}, {"key": "cancel", "label": "Cancelamento mensal", "tipo": "pct", "min": 0, "max": 1.0, "step": 0.005, "ref": "Carteira", "desc": "Cancelamento mensal da base geral."}, {"key": "contemp", "label": "Contemplação mensal", "tipo": "pct", "min": 0, "max": 1.0, "step": 0.005, "ref": "Carteira", "desc": "Percentual mensal contemplado."}, {"key": "inad_contemplado", "label": "Inadimplência contemplados", "tipo": "pct", "min": 0, "max": 1.0, "step": 0.005, "ref": "SQG", "desc": "Inadimplência mensal sobre cotas contempladas."}, {"key": "inad_nao_contemplado", "label": "Inadimplência não contemplados", "tipo": "pct", "min": 0, "max": 1.0, "step": 0.005, "ref": "Carteira", "desc": "Inadimplência mensal sobre cotas não contempladas."}, {"key": "gatilho_sqg", "label": "Gatilho SQG — parcelas", "tipo": "num", "min": 1, "max": 12, "step": 1, "ref": "Modelo SQG", "desc": "Quantidade de parcelas não pagas antes do acionamento do SQG."}, {"key": "pos", "label": "POS — participação obrigatória", "tipo": "pct", "min": 0, "max": 0.5, "step": 0.005, "ref": "Modelo SQG", "desc": "Parcela retida pela administradora/estipulante no sinistro."}, {"key": "recuperacao_bem", "label": "Recuperação/venda do bem", "tipo": "pct", "min": 0, "max": 1.0, "step": 0.005, "ref": "Modelo SQG", "desc": "Percentual recuperado com retomada, venda ou capitalização do bem."}, {"key": "cobertura_sqg", "label": "Cobertura SQG", "tipo": "pct", "min": 0, "max": 1.0, "step": 0.005, "ref": "Modelo SQG", "desc": "Cobertura sobre a base líquida de sinistro."}, {"key": "perc_fundo_para_sqg", "label": "% Fundo usado no SQG", "tipo": "pct", "min": 0, "max": 1.0, "step": 0.005, "ref": "Modelo SQG", "desc": "Percentual do fundo de reserva alocado ao prêmio SQG."}, {"key": "do_cota", "label": "DO por cota/mês", "tipo": "money", "min": 0, "max": "dynamic_credito", "step": 10, "ref": "Administradora", "desc": "Despesa operacional por cota ativa/mês."}, {"key": "da_cota", "label": "DA por cota/mês", "tipo": "money", "min": 0, "max": "dynamic_credito", "step": 10, "ref": "Administradora", "desc": "Despesa administrativa por cota ativa/mês."}, {"key": "cac_cota", "label": "CAC por cota", "tipo": "money", "min": 0, "max": "dynamic_credito", "step": 100, "ref": "Administradora", "desc": "Custo de aquisição por nova cota."}]};
+let DATA = JSON.parse(JSON.stringify(CONFIG.segmentos));
+let SELECTED = 0;
+let VIEW = "geral";
+let HORIZON = 12;
+let LAST_ROWS = [];
+
+function fmtMoney(x){return (x||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
+function fmtNum(x){return Math.round(x||0).toLocaleString("pt-BR")}
+function fmtPct(x){return ((x||0)*100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%"}
+function fmtField(v,t){if(t==="pct")return fmtPct(v); if(t==="money")return fmtMoney(v); return fmtNum(v)}
+function cls(v){return v<0?"neg":"pos"}
+function sum(rows,k){return rows.reduce((a,b)=>a+(b[k]||0),0)}
+function viewLabel(){return VIEW==="segmento" ? DATA[SELECTED].segmento : "Geral"}
+function activeRows(rows){return VIEW==="segmento" ? rows.filter(r=>r.segmento===DATA[SELECTED].segmento) : rows}
+function parcela(r){return (r.valor_credito*(1+r.taxa_admin+r.fundo_reserva))/Math.max(r.prazo,1)}
+
+function init(){
+  const sel=document.getElementById("segmentSelect");
+  DATA.forEach((r,i)=>{let o=document.createElement("option");o.value=i;o.textContent=r.segmento;sel.appendChild(o)});
+  sel.onchange=()=>{SELECTED=Number(sel.value);renderControls()};
+  document.getElementById("viewMode").onchange=e=>{VIEW=e.target.value;recalcular()};
+  document.getElementById("horizon").onchange=e=>{HORIZON=Number(e.target.value);recalcular()};
+  renderControls();
+}
+
+function renderControls(){
+  const r=DATA[SELECTED];
+  document.getElementById("segNome").innerText=r.segmento;
+  document.getElementById("segParcela").innerText=fmtMoney(parcela(r));
+  document.getElementById("segPrazoResumo").innerText=fmtNum(r.prazo)+" meses";
+  document.getElementById("segFiltro").innerText=viewLabel();
+  const box=document.getElementById("controls");
+  box.innerHTML="";
+  CONFIG.indicadores.forEach(i=>{
+    const key=i.key, tipo=i.tipo;
+    const max=i.max==="dynamic_credito"?r.valor_credito:i.max;
+    if((key==="do_cota"||key==="da_cota"||key==="cac_cota") && r[key]>max) r[key]=max;
+    const div=document.createElement("div");
+    div.className="control";
+    div.innerHTML=`<label><span>${i.label}</span><b id="out_${key}">${fmtField(r[key],tipo)}</b></label>
+      <div class="row"><input type="range" id="rng_${key}" min="${i.min}" max="${max}" step="${i.step}" value="${r[key]}"><input type="number" id="num_${key}" min="${i.min}" max="${max}" step="${i.step}" value="${r[key]}"></div>
+      <small><strong>Ref.:</strong> ${i.ref}<br>${i.desc}${i.max==="dynamic_credito" ? "<br><strong>Máximo atual:</strong> "+fmtMoney(max) : ""}</small>`;
+    box.appendChild(div);
+    const rng=div.querySelector(`#rng_${key}`);
+    const num=div.querySelector(`#num_${key}`);
+    const update=(val)=>{
+      DATA[SELECTED][key]=Number(val);
+      if(key==="valor_credito"){
+        if(DATA[SELECTED].do_cota>DATA[SELECTED].valor_credito) DATA[SELECTED].do_cota=DATA[SELECTED].valor_credito;
+        if(DATA[SELECTED].da_cota>DATA[SELECTED].valor_credito) DATA[SELECTED].da_cota=DATA[SELECTED].valor_credito;
+        if(DATA[SELECTED].cac_cota>DATA[SELECTED].valor_credito) DATA[SELECTED].cac_cota=DATA[SELECTED].valor_credito;
+        renderControls();
+        return;
+      }
+      document.getElementById("out_"+key).innerText=fmtField(DATA[SELECTED][key],tipo);
+      rng.value=DATA[SELECTED][key];
+      num.value=DATA[SELECTED][key];
+      document.getElementById("segParcela").innerText=fmtMoney(parcela(DATA[SELECTED]));
+      document.getElementById("segPrazoResumo").innerText=fmtNum(DATA[SELECTED].prazo)+" meses";
+      recalcular();
+    };
+    rng.addEventListener("input",e=>update(e.target.value));
+    num.addEventListener("change",e=>update(e.target.value));
+  });
+  recalcular();
+}
+
+function calcular(){
+  let rows=[];
+  DATA.forEach(r=>{
+    let carteiraInicial=0, contempladasAcum=0;
+    let inadContHist=[];
+    for(let mes=1;mes<=HORIZON;mes++){
+      const novas=r.cotas_mes*Math.pow(1+r.crescimento,mes-1);
+      const carteiraBruta=carteiraInicial+novas;
+      const canceladas=carteiraBruta*r.cancel;
+      const baseAposCancel=carteiraBruta-canceladas;
+      const contempladasNovas=baseAposCancel*r.contemp;
+      contempladasAcum+=contempladasNovas;
+      const naoContempladas=Math.max(baseAposCancel-contempladasAcum,0);
+      const inadCont=contempladasAcum*r.inad_contemplado;
+      const inadNaoCont=naoContempladas*r.inad_nao_contemplado;
+      inadContHist.push(inadCont);
+      const acionadas = mes>r.gatilho_sqg ? (inadContHist[mes-r.gatilho_sqg-1]||0) : 0;
+      const carteiraFinal=Math.max(baseAposCancel-inadNaoCont-inadCont,0);
+      const cotasPagantes=Math.max(carteiraBruta-canceladas-inadCont-inadNaoCont,0);
+      const receitaAdm=cotasPagantes*(r.valor_credito*r.taxa_admin/Math.max(r.prazo,1));
+      const fundoReserva=cotasPagantes*(r.valor_credito*r.fundo_reserva/Math.max(r.prazo,1));
+      const premioSqg=fundoReserva*r.perc_fundo_para_sqg;
+      const doValor=carteiraFinal*r.do_cota;
+      const daValor=carteiraFinal*r.da_cota;
+      const cacValor=novas*r.cac_cota;
+      const mesesRem=Math.max(r.prazo-mes,0);
+      const receitaFuturaCancelada=canceladas*r.valor_credito*r.taxa_admin*(mesesRem/Math.max(r.prazo,1));
+      const saldoDevedorSinistro=parcela(r)*mesesRem;
+      const sinistroBruto=acionadas*saldoDevedorSinistro;
+      const recuperacaoBem=sinistroBruto*r.recuperacao_bem;
+      const baseLiquidaSinistro=Math.max(sinistroBruto-recuperacaoBem,0);
+      const pos=baseLiquidaSinistro*r.pos;
+      const indenizacaoLiquida=Math.max(baseLiquidaSinistro*r.cobertura_sqg-pos,0);
+      const resultadoAdm=receitaAdm-doValor-daValor-cacValor-receitaFuturaCancelada-pos;
+      const resultadoSeg=premioSqg-indenizacaoLiquida;
+      const resultadoConsolidado=resultadoAdm+resultadoSeg;
+      rows.push({segmento:r.segmento,mes,novas,carteiraInicial,carteiraBruta,canceladas,baseAposCancel,contempladasNovas,contempladasAcum,naoContempladas,inadCont,inadNaoCont,acionadas,carteiraFinal,cotasPagantes,receitaAdm,fundoReserva,premioSqg,doValor,daValor,cacValor,receitaFuturaCancelada,saldoDevedorSinistro,sinistroBruto,recuperacaoBem,baseLiquidaSinistro,pos,indenizacaoLiquida,resultadoAdm,resultadoSeg,resultadoConsolidado});
+      carteiraInicial=carteiraFinal;
+    }
+  });
+  LAST_ROWS=rows;
+  return rows;
+}
+
+function groupMes(rows){
+  let out=[];
+  for(let mes=1;mes<=HORIZON;mes++){
+    const f=rows.filter(r=>r.mes===mes);
+    out.push({
+      mes, novas:sum(f,"novas"), carteiraInicial:sum(f,"carteiraInicial"), carteiraBruta:sum(f,"carteiraBruta"), canceladas:sum(f,"canceladas"),
+      contempladasNovas:sum(f,"contempladasNovas"), contempladasAcum:sum(f,"contempladasAcum"), inadCont:sum(f,"inadCont"), inadNaoCont:sum(f,"inadNaoCont"),
+      acionadas:sum(f,"acionadas"), carteiraFinal:sum(f,"carteiraFinal"), receitaAdm:sum(f,"receitaAdm"), fundoReserva:sum(f,"fundoReserva"), premioSqg:sum(f,"premioSqg"),
+      doValor:sum(f,"doValor"), daValor:sum(f,"daValor"), cacValor:sum(f,"cacValor"), receitaFuturaCancelada:sum(f,"receitaFuturaCancelada"),
+      sinistroBruto:sum(f,"sinistroBruto"), recuperacaoBem:sum(f,"recuperacaoBem"), baseLiquidaSinistro:sum(f,"baseLiquidaSinistro"),
+      pos:sum(f,"pos"), indenizacaoLiquida:sum(f,"indenizacaoLiquida"), resultadoAdm:sum(f,"resultadoAdm"), resultadoSeg:sum(f,"resultadoSeg"), resultadoConsolidado:sum(f,"resultadoConsolidado")
+    });
+  }
+  return out;
+}
+
+function groupSegmento(rows){
+  return DATA.map(s=>{
+    const f=rows.filter(r=>r.segmento===s.segmento);
+    return {
+      segmento:s.segmento, receitaAdm:sum(f,"receitaAdm"), doValor:sum(f,"doValor"), daValor:sum(f,"daValor"), cacValor:sum(f,"cacValor"),
+      receitaFuturaCancelada:sum(f,"receitaFuturaCancelada"), pos:sum(f,"pos"), resultadoAdm:sum(f,"resultadoAdm"),
+      premioSqg:sum(f,"premioSqg"), sinistroBruto:sum(f,"sinistroBruto"), recuperacaoBem:sum(f,"recuperacaoBem"), indenizacaoLiquida:sum(f,"indenizacaoLiquida"),
+      resultadoSeg:sum(f,"resultadoSeg"), resultadoConsolidado:sum(f,"resultadoConsolidado")
+    };
+  });
+}
+
+function row(cells){return "<tr>"+cells.map(x=>"<td>"+x+"</td>").join("")+"</tr>"}
+
+function renderKPIs(rows,mes){
+  const adm=sum(rows,"resultadoAdm"), seg=sum(rows,"resultadoSeg"), con=sum(rows,"resultadoConsolidado");
+  document.getElementById("viewTitle").innerText=viewLabel();
+  document.getElementById("admTitle").innerText=viewLabel();
+  document.getElementById("sqgTitle").innerText=viewLabel();
+  document.getElementById("carteiraTitle").innerText=viewLabel();
+  document.getElementById("segFiltro").innerText=viewLabel();
+  document.getElementById("kpiAdm").innerText=fmtMoney(adm); document.getElementById("kpiAdm").className=cls(adm);
+  document.getElementById("kpiSeg").innerText=fmtMoney(seg); document.getElementById("kpiSeg").className=cls(seg);
+  document.getElementById("kpiConsol").innerText=fmtMoney(con); document.getElementById("kpiConsol").className=cls(con);
+  document.getElementById("kpiPremio").innerText=fmtMoney(sum(rows,"premioSqg"));
+  document.getElementById("kpiSinistro").innerText=fmtMoney(sum(rows,"indenizacaoLiquida"));
+  document.getElementById("kpiPos").innerText=fmtMoney(sum(rows,"pos"));
+}
+
+function renderTables(rows,mes,seg){
+  document.getElementById("resumoBody").innerHTML=seg.map(r=>row([r.segmento,fmtMoney(r.receitaAdm),fmtMoney(r.doValor),fmtMoney(r.daValor),fmtMoney(r.cacValor),fmtMoney(r.receitaFuturaCancelada),fmtMoney(r.pos),'<span class="'+cls(r.resultadoAdm)+'">'+fmtMoney(r.resultadoAdm)+"</span>",fmtMoney(r.premioSqg),fmtMoney(r.sinistroBruto),fmtMoney(r.recuperacaoBem),fmtMoney(r.indenizacaoLiquida),'<span class="'+cls(r.resultadoSeg)+'">'+fmtMoney(r.resultadoSeg)+"</span>",'<span class="'+cls(r.resultadoConsolidado)+'">'+fmtMoney(r.resultadoConsolidado)+"</span>"])).join("");
+  document.getElementById("admBody").innerHTML=mes.map(r=>row([r.mes,fmtMoney(r.receitaAdm),fmtMoney(r.doValor),fmtMoney(r.daValor),fmtMoney(r.cacValor),fmtMoney(r.receitaFuturaCancelada),fmtMoney(r.pos),'<span class="'+cls(r.resultadoAdm)+'">'+fmtMoney(r.resultadoAdm)+"</span>"])).join("");
+  document.getElementById("sqgBody").innerHTML=mes.map(r=>row([r.mes,fmtMoney(r.fundoReserva),fmtMoney(r.premioSqg),fmtMoney(r.sinistroBruto),fmtMoney(r.recuperacaoBem),fmtMoney(r.baseLiquidaSinistro),fmtMoney(r.pos),fmtMoney(r.indenizacaoLiquida),'<span class="'+cls(r.resultadoSeg)+'">'+fmtMoney(r.resultadoSeg)+"</span>"])).join("");
+  document.getElementById("carteiraBody").innerHTML=mes.map(r=>row([r.mes,fmtNum(r.novas),fmtNum(r.carteiraInicial),fmtNum(r.carteiraBruta),fmtNum(r.canceladas),fmtNum(r.contempladasNovas),fmtNum(r.contempladasAcum),fmtNum(r.inadCont),fmtNum(r.inadNaoCont),fmtNum(r.acionadas),fmtNum(r.carteiraFinal)])).join("");
+}
+
+function renderCharts(mes,seg){
+  const common={responsive:true,displayModeBar:false};
+  Plotly.newPlot("chartResultado",[
+    {x:mes.map(r=>"Mês "+r.mes),y:mes.map(r=>r.resultadoAdm),type:"bar",name:"Administradora"},
+    {x:mes.map(r=>"Mês "+r.mes),y:mes.map(r=>r.resultadoSeg),type:"bar",name:"Seguradora"}
+  ],{title:"Resultado mensal - "+viewLabel(),barmode:"group",margin:{t:55,l:70,r:25,b:60},yaxis:{title:"R$"},autosize:true},common);
+  Plotly.newPlot("chartSeguradora",[
+    {x:mes.map(r=>"Mês "+r.mes),y:mes.map(r=>r.premioSqg),type:"scatter",mode:"lines+markers",name:"Prêmio SQG"},
+    {x:mes.map(r=>"Mês "+r.mes),y:mes.map(r=>r.indenizacaoLiquida),type:"scatter",mode:"lines+markers",name:"Indenização líquida"}
+  ],{title:"Seguradora: prêmio vs indenização - "+viewLabel(),margin:{t:55,l:70,r:25,b:60},yaxis:{title:"R$"},autosize:true},common);
+  Plotly.newPlot("chartSegmentos",[
+    {x:seg.map(r=>r.segmento),y:seg.map(r=>r.resultadoConsolidado),type:"bar",text:seg.map(r=>fmtMoney(r.resultadoConsolidado)),textposition:"outside"}
+  ],{title:"Resultado consolidado por segmento",margin:{t:55,l:70,r:25,b:110},yaxis:{title:"R$"},autosize:true},common);
+  Plotly.newPlot("chartCarteira",[
+    {x:mes.map(r=>"Mês "+r.mes),y:mes.map(r=>r.carteiraFinal),type:"scatter",mode:"lines+markers+text",text:mes.map(r=>fmtNum(r.carteiraFinal)),textposition:"top center"}
+  ],{title:"Carteira final - "+viewLabel(),margin:{t:55,l:70,r:25,b:60},yaxis:{title:"Cotas"},autosize:true},common);
+}
+
+function recalcular(){
+  const allRows=calcular();
+  const filtered=activeRows(allRows);
+  const mes=groupMes(filtered);
+  const seg=VIEW==="segmento" ? groupSegmento(filtered).filter(s=>s.segmento===DATA[SELECTED].segmento) : groupSegmento(allRows);
+  renderKPIs(filtered,mes);
+  renderTables(filtered,mes,seg);
+  renderCharts(mes,seg);
+}
+
+function resetar(){
+  DATA=JSON.parse(JSON.stringify(CONFIG.segmentos));
+  SELECTED=0; VIEW="geral"; HORIZON=12;
+  document.getElementById("segmentSelect").value=0;
+  document.getElementById("viewMode").value="geral";
+  document.getElementById("horizon").value=12;
+  renderControls();
+}
+
+function exportCSV(){
+  const rows=activeRows(LAST_ROWS);
+  const cols=["segmento","mes","novas","carteiraInicial","carteiraBruta","canceladas","contempladasNovas","contempladasAcum","inadCont","inadNaoCont","acionadas","carteiraFinal","receitaAdm","fundoReserva","premioSqg","doValor","daValor","cacValor","receitaFuturaCancelada","sinistroBruto","recuperacaoBem","baseLiquidaSinistro","pos","indenizacaoLiquida","resultadoAdm","resultadoSeg","resultadoConsolidado"];
+  let csv=cols.join(";")+"\\n";
+  rows.forEach(r=>{csv+=cols.map(c=>String(r[c]).replace(".",",")).join(";")+"\\n"});
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="pace_sqg_admin_seguradora_"+viewLabel().replaceAll(" ","_")+".csv";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+window.addEventListener("resize",()=>{document.querySelectorAll(".chart").forEach(el=>Plotly.Plots.resize(el));});
+init();
+</script>
+</body>
+</html>
